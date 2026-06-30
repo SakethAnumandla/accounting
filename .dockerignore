@@ -1,0 +1,64 @@
+# =============================================================================
+# Docker build context — app image ships only runtime artifacts (see Dockerfile).
+#
+# Required in image:
+#   app/, migrations/, alembic.ini, gunicorn_conf.py, requirements.txt
+#   scripts/entrypoint.sh, scripts/wait-for-db.sh
+#
+# Created at runtime (not from repo):
+#   logs/, storage/, app/storage/attachments/
+# =============================================================================
+
+# --- Not required for deployment (dev / CI / docs) ---
+docs/
+tests/
+loadtests/
+.github/
+pyproject.toml
+requirements-dev.txt
+*.md
+
+# --- Scripts: only startup helpers ship in the image ---
+scripts/*
+!scripts/entrypoint.sh
+!scripts/wait-for-db.sh
+
+# --- Prod stack configs mount from host; not baked into app image ---
+deploy/
+
+# --- Runtime data (volumes / mkdir in Dockerfile) ---
+logs/
+*.log
+storage/
+app/storage/**
+!app/storage/.gitkeep
+
+# --- Python / tooling caches ---
+venv
+.venv
+__pycache__
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache
+.mypy_cache
+.ruff_cache
+htmlcov
+.coverage
+coverage.xml
+
+# --- Local env & IDE ---
+.env
+.env.*
+!.env.example
+!.env.*.example
+.git
+.gitignore
+.DS_Store
+.idea
+.vscode
+terminals
+
+# --- Compose / image definition (not needed inside build context payload) ---
+docker-compose*.yml
+Dockerfile

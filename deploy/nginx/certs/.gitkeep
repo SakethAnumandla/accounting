@@ -1,0 +1,5 @@
+# Place TLS certificates here for HTTPS:
+#   fullchain.pem
+#   privkey.pem
+#
+# For Let's Encrypt, use certbot with the /.well-known/acme-challenge/ path.
