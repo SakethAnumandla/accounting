@@ -34,9 +34,9 @@ Startup: wait for DB → `alembic upgrade head` → Gunicorn (or Uvicorn when `R
 
 - Root: http://localhost:8000/
 - Interactive docs: http://localhost:8000/docs
-- Health: http://localhost:8000/api/v1/health/ready
+- Health: http://localhost:8000/health/ready
 
-Business endpoints are under `/api/v1`.
+Business endpoints are served directly from the base URL (e.g. `http://localhost:8000`).
 
 ---
 

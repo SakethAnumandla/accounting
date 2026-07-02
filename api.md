@@ -4,7 +4,6 @@ Base URL (local development):
 
 ```bash
 export BASE_URL="http://localhost:8000"
-export API="${BASE_URL}/api/v1"
 ```
 
 All JSON endpoints return a standardized envelope:
@@ -56,26 +55,26 @@ curl -s "${BASE_URL}/metrics"
 
 ## Health
 
-### `GET /api/v1/health/` — Health check
+### `GET /health/` — Health check
 
 Returns service status, version, environment, and database connectivity.
 
 ```bash
-curl -s "${API}/health/"
+curl -s "${BASE_URL}/health/"
 ```
 
-### `GET /api/v1/health/live` — Liveness probe
+### `GET /health/live` — Liveness probe
 
 ```bash
-curl -s "${API}/health/live"
+curl -s "${BASE_URL}/health/live"
 ```
 
-### `GET /api/v1/health/ready` — Readiness probe
+### `GET /health/ready` — Readiness probe
 
 Returns `503` when the database is unavailable.
 
 ```bash
-curl -s "${API}/health/ready"
+curl -s "${BASE_URL}/health/ready"
 ```
 
 ---
@@ -84,11 +83,11 @@ curl -s "${API}/health/ready"
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/api/v1/chart-of-accounts/` | Create account |
-| `GET` | `/api/v1/chart-of-accounts/` | List accounts (paginated) |
-| `GET` | `/api/v1/chart-of-accounts/{account_id}` | Get account by ID |
-| `PUT` | `/api/v1/chart-of-accounts/{account_id}` | Update account |
-| `DELETE` | `/api/v1/chart-of-accounts/{account_id}` | Delete account |
+| `POST` | `/chart-of-accounts/` | Create account |
+| `GET` | `/chart-of-accounts/` | List accounts (paginated) |
+| `GET` | `/chart-of-accounts/{account_id}` | Get account by ID |
+| `PUT` | `/chart-of-accounts/{account_id}` | Update account |
+| `DELETE` | `/chart-of-accounts/{account_id}` | Delete account |
 
 ### Create account — `POST`
 
@@ -101,7 +100,7 @@ curl -s "${API}/health/ready"
 - `cash_flow_category`: `OPERATING`, `INVESTING`, `FINANCING`
 
 ```bash
-curl -s -X POST "${API}/chart-of-accounts/" \
+curl -s -X POST "${BASE_URL}/chart-of-accounts/" \
   -H "Content-Type: application/json" \
   -d '{
     "account_code": "1000",
@@ -121,19 +120,19 @@ curl -s -X POST "${API}/chart-of-accounts/" \
 **Query params:** `page`, `page_size`, `sort`, `order` (`asc`|`desc`), `search`, `account_type`, `status`, `is_active`
 
 ```bash
-curl -s "${API}/chart-of-accounts/?page=1&page_size=20&account_type=ASSET&status=ACTIVE&search=cash"
+curl -s "${BASE_URL}/chart-of-accounts/?page=1&page_size=20&account_type=ASSET&status=ACTIVE&search=cash"
 ```
 
 ### Get account — `GET`
 
 ```bash
-curl -s "${API}/chart-of-accounts/1"
+curl -s "${BASE_URL}/chart-of-accounts/1"
 ```
 
 ### Update account — `PUT`
 
 ```bash
-curl -s -X PUT "${API}/chart-of-accounts/1" \
+curl -s -X PUT "${BASE_URL}/chart-of-accounts/1" \
   -H "Content-Type: application/json" \
   -d '{
     "account_name": "Cash on Hand",
@@ -144,7 +143,7 @@ curl -s -X PUT "${API}/chart-of-accounts/1" \
 ### Delete account — `DELETE`
 
 ```bash
-curl -s -X DELETE "${API}/chart-of-accounts/1"
+curl -s -X DELETE "${BASE_URL}/chart-of-accounts/1"
 ```
 
 ---
@@ -153,13 +152,13 @@ curl -s -X DELETE "${API}/chart-of-accounts/1"
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/api/v1/journals/` | Create draft journal |
-| `GET` | `/api/v1/journals/` | List journals (paginated) |
-| `GET` | `/api/v1/journals/{journal_id}` | Get journal by ID |
-| `PUT` | `/api/v1/journals/{journal_id}` | Update draft journal |
-| `DELETE` | `/api/v1/journals/{journal_id}` | Delete draft journal |
-| `POST` | `/api/v1/journals/{journal_id}/post` | Post journal to ledger |
-| `POST` | `/api/v1/journals/{journal_id}/reverse` | Reverse posted journal |
+| `POST` | `/journals/` | Create draft journal |
+| `GET` | `/journals/` | List journals (paginated) |
+| `GET` | `/journals/{journal_id}` | Get journal by ID |
+| `PUT` | `/journals/{journal_id}` | Update draft journal |
+| `DELETE` | `/journals/{journal_id}` | Delete draft journal |
+| `POST` | `/journals/{journal_id}/post` | Post journal to ledger |
+| `POST` | `/journals/{journal_id}/reverse` | Reverse posted journal |
 
 ### Create journal — `POST`
 
@@ -170,7 +169,7 @@ Supports the `Idempotency-Key` header for safe retries.
 Each line: `account_id`, `line_number`, `debit`, `credit`; optional `description`.
 
 ```bash
-curl -s -X POST "${API}/journals/" \
+curl -s -X POST "${BASE_URL}/journals/" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: journal-create-$(uuidgen)" \
   -d '{
@@ -202,13 +201,13 @@ curl -s -X POST "${API}/journals/" \
 **Query params:** `page`, `page_size`, `sort`, `order`, `search`, `status` (`DRAFT`|`POSTED`|`REVERSED`), `entry_type` (`MANUAL`|`SYSTEM`), `start_date`, `end_date`, `journal_date`, `reference_number`, `journal_number`
 
 ```bash
-curl -s "${API}/journals/?status=DRAFT&start_date=2026-01-01&end_date=2026-06-30&page=1"
+curl -s "${BASE_URL}/journals/?status=DRAFT&start_date=2026-01-01&end_date=2026-06-30&page=1"
 ```
 
 ### Get journal — `GET`
 
 ```bash
-curl -s "${API}/journals/1"
+curl -s "${BASE_URL}/journals/1"
 ```
 
 ### Update journal — `PUT`
@@ -216,7 +215,7 @@ curl -s "${API}/journals/1"
 Only draft journals can be updated.
 
 ```bash
-curl -s -X PUT "${API}/journals/1" \
+curl -s -X PUT "${BASE_URL}/journals/1" \
   -H "Content-Type: application/json" \
   -d '{
     "narration": "Updated narration",
@@ -240,7 +239,7 @@ curl -s -X PUT "${API}/journals/1" \
 ### Delete journal — `DELETE`
 
 ```bash
-curl -s -X DELETE "${API}/journals/1"
+curl -s -X DELETE "${BASE_URL}/journals/1"
 ```
 
 ### Post journal — `POST`
@@ -248,7 +247,7 @@ curl -s -X DELETE "${API}/journals/1"
 Posts a balanced draft journal to the general ledger.
 
 ```bash
-curl -s -X POST "${API}/journals/1/post"
+curl -s -X POST "${BASE_URL}/journals/1/post"
 ```
 
 ### Reverse journal — `POST`
@@ -256,7 +255,7 @@ curl -s -X POST "${API}/journals/1/post"
 Creates a reversal entry for a posted journal.
 
 ```bash
-curl -s -X POST "${API}/journals/1/reverse"
+curl -s -X POST "${BASE_URL}/journals/1/reverse"
 ```
 
 ---
@@ -265,42 +264,42 @@ curl -s -X POST "${API}/journals/1/reverse"
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/v1/ledger/general` | General ledger |
-| `GET` | `/api/v1/ledger/account/{account_id}` | Account ledger |
-| `GET` | `/api/v1/ledger/cash` | Cash ledger |
-| `GET` | `/api/v1/ledger/bank` | Bank ledger |
-| `GET` | `/api/v1/ledger/gst` | GST ledger |
+| `GET` | `/ledger/general` | General ledger |
+| `GET` | `/ledger/account/{account_id}` | Account ledger |
+| `GET` | `/ledger/cash` | Cash ledger |
+| `GET` | `/ledger/bank` | Bank ledger |
+| `GET` | `/ledger/gst` | GST ledger |
 
 **Common query params:** `page`, `page_size`, `sort`, `order`, `search`, `start_date`, `end_date`
 
 ### General ledger — `GET`
 
 ```bash
-curl -s "${API}/ledger/general?start_date=2026-01-01&end_date=2026-06-30&page=1&page_size=50"
+curl -s "${BASE_URL}/ledger/general?start_date=2026-01-01&end_date=2026-06-30&page=1&page_size=50"
 ```
 
 ### Account ledger — `GET`
 
 ```bash
-curl -s "${API}/ledger/account/1?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/ledger/account/1?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Cash ledger — `GET`
 
 ```bash
-curl -s "${API}/ledger/cash?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/ledger/cash?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Bank ledger — `GET`
 
 ```bash
-curl -s "${API}/ledger/bank?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/ledger/bank?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### GST ledger — `GET`
 
 ```bash
-curl -s "${API}/ledger/gst?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/ledger/gst?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ---
@@ -309,45 +308,45 @@ curl -s "${API}/ledger/gst?start_date=2026-01-01&end_date=2026-06-30"
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/v1/trial-balance/` | Trial balance |
-| `GET` | `/api/v1/profit-and-loss/` | Profit & loss statement |
-| `GET` | `/api/v1/balance-sheet/` | Balance sheet |
-| `GET` | `/api/v1/cash-flow/` | Cash flow statement |
+| `GET` | `/trial-balance/` | Trial balance |
+| `GET` | `/profit-and-loss/` | Profit & loss statement |
+| `GET` | `/balance-sheet/` | Balance sheet |
+| `GET` | `/cash-flow/` | Cash flow statement |
 
 **Query params:** `start_date`, `end_date` (ISO date format, e.g. `2026-06-30`)
 
 ### Trial balance — `GET`
 
 ```bash
-curl -s "${API}/trial-balance/?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/trial-balance/?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Profit and loss — `GET`
 
 ```bash
-curl -s "${API}/profit-and-loss/?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/profit-and-loss/?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Balance sheet — `GET`
 
 ```bash
-curl -s "${API}/balance-sheet/?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/balance-sheet/?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Cash flow — `GET`
 
 ```bash
-curl -s "${API}/cash-flow/?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/cash-flow/?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ---
 
 ## Dashboard
 
-### `GET /api/v1/dashboard/` — Dashboard overview
+### `GET /dashboard/` — Dashboard overview
 
 ```bash
-curl -s "${API}/dashboard/"
+curl -s "${BASE_URL}/dashboard/"
 ```
 
 ---
@@ -356,49 +355,49 @@ curl -s "${API}/dashboard/"
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/v1/reports/journal` | Journal report |
-| `GET` | `/api/v1/reports/ledger` | Ledger report |
-| `GET` | `/api/v1/reports/trial-balance` | Trial balance report |
-| `GET` | `/api/v1/reports/profit-loss` | Profit & loss report |
-| `GET` | `/api/v1/reports/balance-sheet` | Balance sheet report |
-| `GET` | `/api/v1/reports/cash-flow` | Cash flow report |
+| `GET` | `/reports/journal` | Journal report |
+| `GET` | `/reports/ledger` | Ledger report |
+| `GET` | `/reports/trial-balance` | Trial balance report |
+| `GET` | `/reports/profit-loss` | Profit & loss report |
+| `GET` | `/reports/balance-sheet` | Balance sheet report |
+| `GET` | `/reports/cash-flow` | Cash flow report |
 
 **Common query params:** `start_date`, `end_date`, `as_of_date`, `fiscal_year_id`, `accounting_period_id`, `account_id`, `account_ids` (comma-separated), `journal_status`, `account_type`, `entry_type`, `journal_number`, `reference_number`, `narration`, `search`, `period_preset` (`current_month`|`previous_month`|`current_year`|`custom`), `page`, `page_size`, `sort`, `order`, `stream`
 
 ### Journal report — `GET`
 
 ```bash
-curl -s "${API}/reports/journal?start_date=2026-01-01&end_date=2026-06-30&journal_status=POSTED"
+curl -s "${BASE_URL}/reports/journal?start_date=2026-01-01&end_date=2026-06-30&journal_status=POSTED"
 ```
 
 ### Ledger report — `GET`
 
 ```bash
-curl -s "${API}/reports/ledger?account_ids=1,2,3&start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/reports/ledger?account_ids=1,2,3&start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Trial balance report — `GET`
 
 ```bash
-curl -s "${API}/reports/trial-balance?period_preset=current_month"
+curl -s "${BASE_URL}/reports/trial-balance?period_preset=current_month"
 ```
 
 ### Profit and loss report — `GET`
 
 ```bash
-curl -s "${API}/reports/profit-loss?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/reports/profit-loss?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Balance sheet report — `GET`
 
 ```bash
-curl -s "${API}/reports/balance-sheet?as_of_date=2026-06-30"
+curl -s "${BASE_URL}/reports/balance-sheet?as_of_date=2026-06-30"
 ```
 
 ### Cash flow report — `GET`
 
 ```bash
-curl -s "${API}/reports/cash-flow?start_date=2026-01-01&end_date=2026-06-30"
+curl -s "${BASE_URL}/reports/cash-flow?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ---
@@ -407,9 +406,9 @@ curl -s "${API}/reports/cash-flow?start_date=2026-01-01&end_date=2026-06-30"
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/v1/reports/export/pdf/{report_name}` | Export as PDF |
-| `GET` | `/api/v1/reports/export/excel/{report_name}` | Export as Excel |
-| `GET` | `/api/v1/reports/export/csv/{report_name}` | Export as CSV |
+| `GET` | `/reports/export/pdf/{report_name}` | Export as PDF |
+| `GET` | `/reports/export/excel/{report_name}` | Export as Excel |
+| `GET` | `/reports/export/csv/{report_name}` | Export as CSV |
 
 **Valid `report_name` values:** `journal`, `ledger`, `trial-balance`, `profit-loss`, `balance-sheet`, `cash-flow`
 
@@ -419,28 +418,28 @@ Accepts the same filter query params as the report endpoints above. Set `stream=
 
 ```bash
 curl -s -o trial-balance.pdf \
-  "${API}/reports/export/pdf/trial-balance?start_date=2026-01-01&end_date=2026-06-30"
+  "${BASE_URL}/reports/export/pdf/trial-balance?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Export Excel — `GET`
 
 ```bash
 curl -s -o journal-report.xlsx \
-  "${API}/reports/export/excel/journal?start_date=2026-01-01&end_date=2026-06-30"
+  "${BASE_URL}/reports/export/excel/journal?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Export CSV — `GET`
 
 ```bash
 curl -s -o ledger-report.csv \
-  "${API}/reports/export/csv/ledger?start_date=2026-01-01&end_date=2026-06-30"
+  "${BASE_URL}/reports/export/csv/ledger?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Export CSV (streaming) — `GET`
 
 ```bash
 curl -s -o ledger-report.csv \
-  "${API}/reports/export/csv/ledger?start_date=2026-01-01&end_date=2026-06-30&stream=true"
+  "${BASE_URL}/reports/export/csv/ledger?start_date=2026-01-01&end_date=2026-06-30&stream=true"
 ```
 
 ---
@@ -449,58 +448,58 @@ curl -s -o ledger-report.csv \
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/v1/audit-logs/` | List audit logs (paginated) |
-| `GET` | `/api/v1/audit-logs/export/pdf` | Export audit logs as PDF |
-| `GET` | `/api/v1/audit-logs/export/excel` | Export audit logs as Excel |
-| `GET` | `/api/v1/audit-logs/export/csv` | Export audit logs as CSV |
-| `GET` | `/api/v1/audit-logs/module/{module}` | Audit logs by module |
-| `GET` | `/api/v1/audit-logs/entity/{entity}` | Audit logs by entity |
-| `GET` | `/api/v1/audit-logs/action/{action}` | Audit logs by action |
-| `GET` | `/api/v1/audit-logs/{audit_id}` | Get audit log by ID |
+| `GET` | `/audit-logs/` | List audit logs (paginated) |
+| `GET` | `/audit-logs/export/pdf` | Export audit logs as PDF |
+| `GET` | `/audit-logs/export/excel` | Export audit logs as Excel |
+| `GET` | `/audit-logs/export/csv` | Export audit logs as CSV |
+| `GET` | `/audit-logs/module/{module}` | Audit logs by module |
+| `GET` | `/audit-logs/entity/{entity}` | Audit logs by entity |
+| `GET` | `/audit-logs/action/{action}` | Audit logs by action |
+| `GET` | `/audit-logs/{audit_id}` | Get audit log by ID |
 
 **Query params (list/export):** `start_date`, `end_date`, `module`, `entity`, `record_id`, `action`, `request_id`, `user_id`, `search`, `sort`, `order`, `page`, `page_size`
 
 ### List audit logs — `GET`
 
 ```bash
-curl -s "${API}/audit-logs/?start_date=2026-01-01&end_date=2026-06-30&page=1"
+curl -s "${BASE_URL}/audit-logs/?start_date=2026-01-01&end_date=2026-06-30&page=1"
 ```
 
 ### Export audit logs — `GET`
 
 ```bash
 curl -s -o audit-logs.pdf \
-  "${API}/audit-logs/export/pdf?start_date=2026-01-01&end_date=2026-06-30"
+  "${BASE_URL}/audit-logs/export/pdf?start_date=2026-01-01&end_date=2026-06-30"
 
 curl -s -o audit-logs.xlsx \
-  "${API}/audit-logs/export/excel?start_date=2026-01-01&end_date=2026-06-30"
+  "${BASE_URL}/audit-logs/export/excel?start_date=2026-01-01&end_date=2026-06-30"
 
 curl -s -o audit-logs.csv \
-  "${API}/audit-logs/export/csv?start_date=2026-01-01&end_date=2026-06-30"
+  "${BASE_URL}/audit-logs/export/csv?start_date=2026-01-01&end_date=2026-06-30"
 ```
 
 ### Audit logs by module — `GET`
 
 ```bash
-curl -s "${API}/audit-logs/module/journal?page=1&page_size=20"
+curl -s "${BASE_URL}/audit-logs/module/journal?page=1&page_size=20"
 ```
 
 ### Audit logs by entity — `GET`
 
 ```bash
-curl -s "${API}/audit-logs/entity/ChartOfAccount?page=1"
+curl -s "${BASE_URL}/audit-logs/entity/ChartOfAccount?page=1"
 ```
 
 ### Audit logs by action — `GET`
 
 ```bash
-curl -s "${API}/audit-logs/action/CREATE?page=1"
+curl -s "${BASE_URL}/audit-logs/action/CREATE?page=1"
 ```
 
 ### Get audit log — `GET`
 
 ```bash
-curl -s "${API}/audit-logs/1"
+curl -s "${BASE_URL}/audit-logs/1"
 ```
 
 ---
@@ -509,17 +508,17 @@ curl -s "${API}/audit-logs/1"
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/api/v1/attachments/{journal_id}` | Upload attachment |
-| `GET` | `/api/v1/attachments/` | List attachments (paginated) |
-| `GET` | `/api/v1/attachments/{attachment_id}/download` | Download attachment |
-| `DELETE` | `/api/v1/attachments/{attachment_id}` | Delete attachment |
+| `POST` | `/attachments/{journal_id}` | Upload attachment |
+| `GET` | `/attachments/` | List attachments (paginated) |
+| `GET` | `/attachments/{attachment_id}/download` | Download attachment |
+| `DELETE` | `/attachments/{attachment_id}` | Delete attachment |
 
 ### Upload attachment — `POST`
 
 Multipart form upload. Field name: `file`.
 
 ```bash
-curl -s -X POST "${API}/attachments/1" \
+curl -s -X POST "${BASE_URL}/attachments/1" \
   -F "file=@/path/to/receipt.pdf"
 ```
 
@@ -528,19 +527,19 @@ curl -s -X POST "${API}/attachments/1" \
 **Query params:** `page`, `page_size`, `sort`, `order`, `search`, `journal_id`, `mime_type`, `extension`, `start_date`, `end_date`, `min_size`, `max_size`, `filename`
 
 ```bash
-curl -s "${API}/attachments/?journal_id=1&page=1"
+curl -s "${BASE_URL}/attachments/?journal_id=1&page=1"
 ```
 
 ### Download attachment — `GET`
 
 ```bash
-curl -s -o receipt.pdf "${API}/attachments/1/download"
+curl -s -o receipt.pdf "${BASE_URL}/attachments/1/download"
 ```
 
 ### Delete attachment — `DELETE`
 
 ```bash
-curl -s -X DELETE "${API}/attachments/1"
+curl -s -X DELETE "${BASE_URL}/attachments/1"
 ```
 
 ---

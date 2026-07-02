@@ -1,3 +1,6 @@
+from app.models.expense_sync import ExpenseSync  # noqa: F401
+from app.models.order_sync import OrderSync  # noqa: F401
+from app.models.account_mapping import AccountMapping  # noqa: F401
 from app.models.accounting_period import AccountingPeriod  # noqa: F401
 from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.chart_of_account import ChartOfAccount  # noqa: F401

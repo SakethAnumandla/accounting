@@ -3,14 +3,15 @@ from sqlalchemy.orm import Session
 from app.audit.audit_manager import AuditManager
 from app.audit.events import journal_created, journal_deleted, journal_updated
 from app.audit.serializers import journal_snapshot
-from app.core.constants import JournalStatus
+from app.core.constants import EntryType, JournalStatus
 from app.exceptions import JournalNotDraftException, JournalNotFoundException
 from app.exceptions.accounting_engine import ImmutableJournalException
 from app.models.journal import JournalEntry
 from app.models.journal_line import JournalLine
+from app.integrations.bizwy.events.accounting_event import AccountingEvent
 from app.repositories.chart_of_account_repository import ChartOfAccountRepository
 from app.repositories.journal_repository import JournalRepository
-from app.schemas.journal import JournalCreate, JournalUpdate
+from app.schemas.journal import JournalCreate, JournalLineCreate, JournalUpdate
 from app.schemas.service_result import ServiceResult
 from app.services.accounting.fiscal_validator import FiscalValidator
 from app.services.accounting.sequence_service import SequenceService
@@ -79,6 +80,43 @@ class JournalService(BaseService):
             process=process,
             audit=journal_created,
             message="Journal created successfully.",
+        )
+
+    def create_from_accounting_event(
+        self,
+        db: Session,
+        event: AccountingEvent,
+    ) -> ServiceResult[JournalEntry]:
+        """
+        Creates a Journal from an Accounting Event.
+        Used by Expense and Order integrations.
+        """
+        journal_date = (
+            event.transaction_date.date()
+            if hasattr(event.transaction_date, "date")
+            else event.transaction_date
+        )
+
+        journal = JournalCreate(
+            journal_date=journal_date,
+            reference_number=event.reference_number,
+            narration=event.narration,
+            entry_type=EntryType.SYSTEM,
+            journal_lines=[
+                JournalLineCreate(
+                    account_id=entry.account_id,
+                    line_number=index + 1,
+                    description=entry.narration,
+                    debit=entry.debit,
+                    credit=entry.credit,
+                )
+                for index, entry in enumerate(event.entries)
+            ],
+        )
+
+        return self.create(
+            db=db,
+            journal_data=journal,
         )
 
     def get_all(self, db: Session) -> list[JournalEntry]:

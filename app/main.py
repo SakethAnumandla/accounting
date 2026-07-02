@@ -7,7 +7,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api.v1.router import api_v1_router
+from app.api.router import api_router
 from app.core.cache import cache_clear
 from app.core.config import settings
 from app.core.logger import get_logger
@@ -87,7 +87,7 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(Exception, unhandled_exception_handler)
 
-app.include_router(api_v1_router)
+app.include_router(api_router)
 
 
 @app.get("/", tags=["Health"], include_in_schema=False)
@@ -95,7 +95,6 @@ def root():
     return success_response(
         data={
             "version": settings.APP_VERSION,
-            "api": settings.API_V1_PREFIX,
         },
         message="Accounting Engine API is running.",
     )

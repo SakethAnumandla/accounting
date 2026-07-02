@@ -1,5 +1,8 @@
 from fastapi import Depends
 
+from app.repositories.expense_sync_repository import ExpenseSyncRepository
+from app.repositories.order_sync_repository import OrderSyncRepository
+from app.repositories.account_mapping_repository import AccountMappingRepository
 from app.repositories.accounting_period_repository import AccountingPeriodRepository
 from app.repositories.audit_log_repository import AuditLogRepository
 from app.repositories.balance_sheet_repository import BalanceSheetRepository
@@ -17,6 +20,19 @@ from app.repositories.reports.report_query_repository import ReportQueryReposito
 from app.repositories.reports.report_repository import ReportRepository
 from app.repositories.system_sequence_repository import SystemSequenceRepository
 from app.repositories.trial_balance_repository import TrialBalanceRepository
+from app.services.account_mapping_service import AccountMappingService
+from app.integrations.bizwy.expense.accounting_integration_service import (
+    ExpenseAccountingIntegrationService,
+)
+from app.integrations.bizwy.expense.service import ExpenseService
+from app.integrations.bizwy.expense.sync_service import ExpenseSynchronizationService
+from app.integrations.bizwy.order.accounting_integration_service import (
+    OrderAccountingIntegrationService,
+)
+from app.integrations.bizwy.order.service import OrderService
+from app.integrations.bizwy.order.sync_service import OrderSynchronizationService
+from app.services.expense_sync_service import ExpenseSyncService
+from app.services.order_sync_service import OrderSyncService
 from app.services.accounting.fiscal_validator import FiscalValidator
 from app.services.accounting.posting_engine import PostingEngine
 from app.services.accounting.reversal_engine import ReversalEngine
@@ -235,6 +251,39 @@ def get_report_repository(
     )
 
 
+def get_account_mapping_repository() -> AccountMappingRepository:
+    return AccountMappingRepository()
+
+
+def get_account_mapping_service(
+    repository: AccountMappingRepository = Depends(get_account_mapping_repository),
+    account_repository: ChartOfAccountRepository = Depends(
+        get_chart_of_account_repository
+    ),
+) -> AccountMappingService:
+    return AccountMappingService(repository, account_repository)
+
+
+def get_expense_sync_repository() -> ExpenseSyncRepository:
+    return ExpenseSyncRepository()
+
+
+def get_expense_sync_service(
+    repository: ExpenseSyncRepository = Depends(get_expense_sync_repository),
+) -> ExpenseSyncService:
+    return ExpenseSyncService(repository)
+
+
+def get_order_sync_repository() -> OrderSyncRepository:
+    return OrderSyncRepository()
+
+
+def get_order_sync_service(
+    repository: OrderSyncRepository = Depends(get_order_sync_repository),
+) -> OrderSyncService:
+    return OrderSyncService(repository)
+
+
 def get_chart_of_account_service(
     repository: ChartOfAccountRepository = Depends(get_chart_of_account_repository),
     audit_manager: AuditManager = Depends(get_audit_manager),
@@ -265,6 +314,74 @@ def get_journal_posting_service(
     audit_manager: AuditManager = Depends(get_audit_manager),
 ) -> JournalPostingService:
     return JournalPostingService(posting_engine, audit_manager)
+
+
+def get_expense_service(
+    mapping_service: AccountMappingService = Depends(get_account_mapping_service),
+) -> ExpenseService:
+    return ExpenseService(mapping_service=mapping_service)
+
+
+def get_expense_accounting_integration_service(
+    expense_service: ExpenseService = Depends(get_expense_service),
+    journal_service: JournalService = Depends(get_journal_service),
+    journal_posting_service: JournalPostingService = Depends(
+        get_journal_posting_service
+    ),
+    expense_sync_service: ExpenseSyncService = Depends(get_expense_sync_service),
+) -> ExpenseAccountingIntegrationService:
+    return ExpenseAccountingIntegrationService(
+        expense_service=expense_service,
+        journal_service=journal_service,
+        journal_posting_service=journal_posting_service,
+        expense_sync_service=expense_sync_service,
+    )
+
+
+def get_expense_synchronization_service(
+    expense_service: ExpenseService = Depends(get_expense_service),
+    integration_service: ExpenseAccountingIntegrationService = Depends(
+        get_expense_accounting_integration_service
+    ),
+) -> ExpenseSynchronizationService:
+    return ExpenseSynchronizationService(
+        expense_service=expense_service,
+        integration_service=integration_service,
+    )
+
+
+def get_order_service(
+    mapping_service: AccountMappingService = Depends(get_account_mapping_service),
+) -> OrderService:
+    return OrderService(mapping_service=mapping_service)
+
+
+def get_order_accounting_integration_service(
+    order_service: OrderService = Depends(get_order_service),
+    journal_service: JournalService = Depends(get_journal_service),
+    journal_posting_service: JournalPostingService = Depends(
+        get_journal_posting_service
+    ),
+    order_sync_service: OrderSyncService = Depends(get_order_sync_service),
+) -> OrderAccountingIntegrationService:
+    return OrderAccountingIntegrationService(
+        order_service=order_service,
+        journal_service=journal_service,
+        journal_posting_service=journal_posting_service,
+        order_sync_service=order_sync_service,
+    )
+
+
+def get_order_synchronization_service(
+    order_service: OrderService = Depends(get_order_service),
+    integration_service: OrderAccountingIntegrationService = Depends(
+        get_order_accounting_integration_service
+    ),
+) -> OrderSynchronizationService:
+    return OrderSynchronizationService(
+        order_service=order_service,
+        integration_service=integration_service,
+    )
 
 
 def get_journal_reversal_service(

@@ -1,0 +1,39 @@
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class BizwySettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+    )
+
+    api_base_url: str = Field(
+        alias="BIZWY_API_BASE_URL",
+    )
+
+    timeout: int = Field(
+        default=30,
+        alias="BIZWY_TIMEOUT",
+    )
+
+    max_retries: int = Field(
+        default=3,
+        alias="BIZWY_MAX_RETRIES",
+    )
+
+    sync_batch_size: int = Field(
+        default=100,
+        alias="BIZWY_SYNC_BATCH_SIZE",
+    )
+
+    user_id: int = Field(
+        alias="BIZWY_USER_ID",
+    )
+
+    company_id: int = Field(
+        alias="BIZWY_COMPANY_ID",
+    )
+
+
+bizwy_settings = BizwySettings()
