@@ -3,7 +3,8 @@
 import multiprocessing
 import os
 
-bind = os.getenv("GUNICORN_BIND", "0.0.0.0:8000")
+port = os.getenv("PORT", "8000")
+bind = os.getenv("GUNICORN_BIND", f"0.0.0.0:{port}")
 worker_class = "uvicorn.workers.UvicornWorker"
 workers = int(os.getenv("WEB_CONCURRENCY", max(2, multiprocessing.cpu_count() * 2 + 1)))
 threads = int(os.getenv("GUNICORN_THREADS", "1"))

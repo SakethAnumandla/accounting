@@ -55,9 +55,11 @@ app = FastAPI(
         "pagination, filtering, sorting, and audit logging."
     ),
 )
-
-if settings.TRUSTED_HOSTS != ["*"]:
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.TRUSTED_HOSTS)
+if "*" not in settings.TRUSTED_HOSTS:
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=settings.TRUSTED_HOSTS,
+    )
 
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(

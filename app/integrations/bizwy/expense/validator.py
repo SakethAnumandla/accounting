@@ -16,47 +16,54 @@ from app.integrations.bizwy.expense.schemas import BizwyExpense
 class ExpenseValidator:
     """
     Validates expense data received from Bizwy.
+
+    Unapproved expenses are accrued (debit expense, credit payable).
+    Approved expenses settle cash (credit payment account).
     """
 
-    VALID_STATUS = {
+    APPROVED_STATUS = {
         "approved",
     }
 
-    def validate(self, expense: BizwyExpense) -> None:
-        """
-        Validate a Bizwy expense.
+    ACCRUAL_STATUSES = {
+        "draft",
+        "pending",
+        "submitted",
+        "processing",
+    }
 
-        Raises:
-            ValidationException
-        """
+    def is_approved(self, expense: BizwyExpense) -> bool:
+        return expense.status.lower() in self.APPROVED_STATUS
 
-        self._validate_status(expense)
+    def can_accrue(self, expense: BizwyExpense) -> bool:
+        status = expense.status.lower()
+        if self.is_approved(expense):
+            return False
+        return status in self.ACCRUAL_STATUSES or status not in self.APPROVED_STATUS
 
+    def validate_common(self, expense: BizwyExpense) -> None:
         self._validate_amount(expense)
-
         self._validate_category(expense)
-
         self._validate_payment_mode(expense)
-
         self._validate_currency(expense)
 
-    # ---------------------------------------------------------
-    # Status
-    # ---------------------------------------------------------
+    def validate_for_accrual(self, expense: BizwyExpense) -> None:
+        self.validate_common(expense)
+        if self.is_approved(expense):
+            raise ValidationException(
+                f"Expense {expense.id} is approved — use settlement flow."
+            )
 
-    def _validate_status(
-        self,
-        expense: BizwyExpense,
-    ) -> None:
-
-        if expense.status.lower() not in self.VALID_STATUS:
+    def validate_for_settlement(self, expense: BizwyExpense) -> None:
+        self.validate_common(expense)
+        if not self.is_approved(expense):
             raise ValidationException(
                 f"Expense {expense.id} is not approved."
             )
 
-    # ---------------------------------------------------------
-    # Amount
-    # ---------------------------------------------------------
+    def validate(self, expense: BizwyExpense) -> None:
+        """Validate an approved expense for direct posting."""
+        self.validate_for_settlement(expense)
 
     def _validate_amount(
         self,
@@ -68,10 +75,6 @@ class ExpenseValidator:
                 f"Expense {expense.id} amount must be greater than zero."
             )
 
-    # ---------------------------------------------------------
-    # Category
-    # ---------------------------------------------------------
-
     def _validate_category(
         self,
         expense: BizwyExpense,
@@ -81,10 +84,6 @@ class ExpenseValidator:
             raise ValidationException(
                 f"Expense {expense.id} has no category."
             )
-
-    # ---------------------------------------------------------
-    # Payment Mode
-    # ---------------------------------------------------------
 
     def _validate_payment_mode(
         self,
@@ -96,10 +95,6 @@ class ExpenseValidator:
                 f"Expense {expense.id} has no payment mode."
             )
 
-    # ---------------------------------------------------------
-    # Currency
-    # ---------------------------------------------------------
-
     def _validate_currency(
         self,
         expense: BizwyExpense,
@@ -110,16 +105,12 @@ class ExpenseValidator:
                 f"Expense {expense.id} has no currency."
             )
 
-    # ---------------------------------------------------------
-    # Helper
-    # ---------------------------------------------------------
-
     def validate_many(
         self,
         expenses: list[BizwyExpense],
     ) -> list[BizwyExpense]:
         """
-        Returns only valid expenses.
+        Returns only valid approved expenses.
         Invalid expenses are skipped.
         """
 

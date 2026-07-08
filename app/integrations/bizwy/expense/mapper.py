@@ -24,6 +24,8 @@ from app.integrations.bizwy.expense.schemas import BizwyExpense
 from app.services.account_mapping_service import AccountMappingService
 
 EXPENSE_EVENT_TYPE = "EXPENSE"
+EXPENSE_ACCRUAL_EVENT_TYPE = "EXPENSE_ACCRUAL"
+EXPENSE_SETTLEMENT_EVENT_TYPE = "EXPENSE_SETTLEMENT"
 
 
 @dataclass(slots=True)
@@ -141,6 +143,7 @@ class ExpenseMapper:
         db: Session,
         expense: BizwyExpense,
     ) -> AccountingEvent:
+        """Approved expense: debit expense, credit cash/payment account."""
         if self.mapping_service is None:
             raise MappingException("AccountMappingService is required.")
 
@@ -155,18 +158,150 @@ class ExpenseMapper:
         narration = accounting.description or accounting.expense_name
         tax_amount = accounting.gst_amount or accounting.tax_amount
         net_amount = accounting.amount - tax_amount
-        entries = self._build_entries(
+        entries = self._build_expense_debit_entries(
             db=db,
             accounting=accounting,
             narration=narration,
             debit_account=resolved.debit_account,
-            credit_account=resolved.credit_account,
             net_amount=net_amount,
             tax_amount=tax_amount,
         )
+        entries.append(
+            AccountingEntry(
+                account_id=resolved.credit_account.id,
+                account_code=resolved.credit_account.account_code,
+                account_name=resolved.credit_account.account_name,
+                credit=accounting.amount,
+                narration=narration,
+            )
+        )
+
+        return self._build_event(
+            accounting=accounting,
+            event_type=EXPENSE_EVENT_TYPE,
+            narration=narration,
+            entries=entries,
+            resolved=resolved,
+        )
+
+    def to_accrual_event(
+        self,
+        db: Session,
+        expense: BizwyExpense,
+    ) -> AccountingEvent:
+        """Unapproved expense: debit expense, credit accrued payable (no cash yet)."""
+        if self.mapping_service is None:
+            raise MappingException("AccountMappingService is required.")
+
+        accounting = self.to_accounting(expense)
+        resolved = self.mapping_service.resolve_for_expense(
+            db,
+            category=accounting.category,
+            payment_mode=accounting.payment_mode,
+            sub_category=accounting.sub_category,
+        )
+        payable_account = self.mapping_service.resolve_accrued_payable_account(db)
+
+        narration = accounting.description or accounting.expense_name
+        tax_amount = accounting.gst_amount or accounting.tax_amount
+        net_amount = accounting.amount - tax_amount
+        entries = self._build_expense_debit_entries(
+            db=db,
+            accounting=accounting,
+            narration=narration,
+            debit_account=resolved.debit_account,
+            net_amount=net_amount,
+            tax_amount=tax_amount,
+        )
+        entries.append(
+            AccountingEntry(
+                account_id=payable_account.id,
+                account_code=payable_account.account_code,
+                account_name=payable_account.account_name,
+                credit=accounting.amount,
+                narration=f"Accrued — {narration}",
+            )
+        )
+
+        return self._build_event(
+            accounting=accounting,
+            event_type=EXPENSE_ACCRUAL_EVENT_TYPE,
+            narration=f"Accrued expense — {narration}",
+            entries=entries,
+            resolved=resolved,
+            extra_metadata={"payable_account_id": payable_account.id},
+        )
+
+    def to_settlement_event(
+        self,
+        db: Session,
+        expense: BizwyExpense,
+    ) -> AccountingEvent:
+        """Approved expense settlement: debit accrued payable, credit cash."""
+        if self.mapping_service is None:
+            raise MappingException("AccountMappingService is required.")
+
+        accounting = self.to_accounting(expense)
+        resolved = self.mapping_service.resolve_for_expense(
+            db,
+            category=accounting.category,
+            payment_mode=accounting.payment_mode,
+            sub_category=accounting.sub_category,
+        )
+        payable_account = self.mapping_service.resolve_accrued_payable_account(db)
+
+        narration = accounting.description or accounting.expense_name
+        entries = [
+            AccountingEntry(
+                account_id=payable_account.id,
+                account_code=payable_account.account_code,
+                account_name=payable_account.account_name,
+                debit=accounting.amount,
+                narration=f"Settlement — {narration}",
+            ),
+            AccountingEntry(
+                account_id=resolved.credit_account.id,
+                account_code=resolved.credit_account.account_code,
+                account_name=resolved.credit_account.account_name,
+                credit=accounting.amount,
+                narration=f"Payment — {narration}",
+            ),
+        ]
+
+        return self._build_event(
+            accounting=accounting,
+            event_type=EXPENSE_SETTLEMENT_EVENT_TYPE,
+            narration=f"Expense payment — {narration}",
+            entries=entries,
+            resolved=resolved,
+            extra_metadata={"payable_account_id": payable_account.id},
+        )
+
+    def _build_event(
+        self,
+        *,
+        accounting: AccountingExpense,
+        event_type: str,
+        narration: str,
+        entries: list[AccountingEntry],
+        resolved,
+        extra_metadata: dict | None = None,
+    ) -> AccountingEvent:
+        metadata = {
+            "category": accounting.category,
+            "sub_category": accounting.sub_category,
+            "payment_mode": accounting.payment_mode,
+            "vendor_name": accounting.vendor_name,
+            "mapping_id": resolved.mapping.id,
+            "debit_account_id": resolved.debit_account.id,
+            "credit_account_id": resolved.credit_account.id,
+            "approved": accounting.approved,
+        }
+        if extra_metadata:
+            metadata.update(extra_metadata)
 
         return AccountingEvent(
-            event_type=EXPENSE_EVENT_TYPE,
+            event_type=event_type,
             source=IntegrationSource.BIZWY.value.upper(),
             reference_id=str(accounting.reference_id),
             reference_number=accounting.reference_number,
@@ -174,25 +309,16 @@ class ExpenseMapper:
             currency=accounting.currency,
             narration=narration,
             entries=entries,
-            metadata={
-                "category": accounting.category,
-                "sub_category": accounting.sub_category,
-                "payment_mode": accounting.payment_mode,
-                "vendor_name": accounting.vendor_name,
-                "mapping_id": resolved.mapping.id,
-                "debit_account_id": resolved.debit_account.id,
-                "credit_account_id": resolved.credit_account.id,
-            },
+            metadata=metadata,
         )
 
-    def _build_entries(
+    def _build_expense_debit_entries(
         self,
         *,
         db: Session,
         accounting: AccountingExpense,
         narration: str,
         debit_account,
-        credit_account,
         net_amount: Decimal,
         tax_amount: Decimal,
     ) -> list[AccountingEntry]:
@@ -221,6 +347,28 @@ class ExpenseMapper:
                     narration=f"Input GST — {narration}",
                 )
             )
+
+        return entries
+
+    def _build_entries(
+        self,
+        *,
+        db: Session,
+        accounting: AccountingExpense,
+        narration: str,
+        debit_account,
+        credit_account,
+        net_amount: Decimal,
+        tax_amount: Decimal,
+    ) -> list[AccountingEntry]:
+        entries = self._build_expense_debit_entries(
+            db=db,
+            accounting=accounting,
+            narration=narration,
+            debit_account=debit_account,
+            net_amount=net_amount,
+            tax_amount=tax_amount,
+        )
 
         entries.append(
             AccountingEntry(

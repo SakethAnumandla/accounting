@@ -1,0 +1,57 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+#
+# Deploy: connect this repo in the Render dashboard and apply the Blueprint,
+# or create a Web Service manually with the settings below.
+#
+# Set DATABASE_URL and BIZWY_* secrets in the Render dashboard (Environment).
+
+services:
+  - type: web
+    name: accounting-engine
+    runtime: python
+    plan: starter
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash scripts/entrypoint.sh
+    healthCheckPath: /health/ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: APP_ENV
+        value: production
+      - key: APP_NAME
+        value: Accounting Engine
+      - key: APP_VERSION
+        value: "1.0.0"
+      - key: DEBUG
+        value: "false"
+      - key: HOST
+        value: 0.0.0.0
+      - key: RUN_MODE
+        value: production
+      - key: CACHE_BACKEND
+        value: memory
+      - key: RATE_LIMIT_ENABLED
+        value: "false"
+      - key: METRICS_ENABLED
+        value: "true"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: GUNICORN_PRELOAD
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: TRUSTED_HOSTS
+        value: '["*"]'
+      - key: DATABASE_URL
+        sync: false
+      - key: BIZWY_API_BASE_URL
+        sync: false
+      - key: BIZWY_USER_ID
+        sync: false
+      - key: BIZWY_COMPANY_ID
+        sync: false

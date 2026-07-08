@@ -24,6 +24,12 @@ class ExpenseSync(Base):
         nullable=True,
     )
 
+    settlement_journal_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("journal_entries.id"),
+        nullable=True,
+    )
+
     sync_status: Mapped[str] = mapped_column(
         String(30),
         nullable=False,
@@ -59,4 +65,12 @@ class ExpenseSync(Base):
         nullable=False,
     )
 
-    journal = relationship("JournalEntry")
+    journal = relationship(
+        "JournalEntry",
+        foreign_keys=[journal_id],
+    )
+
+    settlement_journal = relationship(
+        "JournalEntry",
+        foreign_keys=[settlement_journal_id],
+    )

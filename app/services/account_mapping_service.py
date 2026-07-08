@@ -15,6 +15,7 @@ from app.services.base import BaseService
 EXPENSE_SOURCE = "expense"
 ORDER_SOURCE = "order"
 INPUT_GST_CATEGORY = "input_gst"
+ACCRUED_EXPENSES_PAYABLE_CATEGORY = "accrued_expenses_payable"
 OUTPUT_GST_CATEGORY = "output_gst"
 SALES_REVENUE_CATEGORY = "sales_revenue"
 SALES_RETURN_CATEGORY = "sales_return"
@@ -173,6 +174,30 @@ class AccountMappingService(BaseService):
             db,
             mapping.debit_account_id,
         )
+
+    def resolve_accrued_payable_account(
+        self,
+        db: Session,
+    ) -> ChartOfAccount:
+        mapping = self.repository.get_by_category(
+            db,
+            source=EXPENSE_SOURCE,
+            category=ACCRUED_EXPENSES_PAYABLE_CATEGORY,
+        )
+        if mapping is None:
+            raise MappingException(
+                "No accrued expenses payable account mapping found."
+            )
+
+        account = mapping.credit_account or self.account_repository.get_by_id(
+            db,
+            mapping.credit_account_id,
+        )
+        if account is None:
+            raise MappingException(
+                "Mapped accrued expenses payable account was not found."
+            )
+        return account
 
     def resolve_payment_for_order(
         self,

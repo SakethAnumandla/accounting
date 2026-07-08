@@ -20,11 +20,17 @@ class ExpenseSyncService:
     def is_synced(self, db: Session, expense_id: int) -> bool:
         return self.repository.is_success(db, expense_id)
 
+    def is_accrued(self, db: Session, expense_id: int) -> bool:
+        return self.repository.is_accrued(db, expense_id)
+
     def ensure_pending(self, db: Session, expense_id: int) -> ExpenseSync:
         record = self.repository.get(db, expense_id)
         if record is None:
             return self.repository.create_pending(db, expense_id)
-        if record.sync_status == SyncStatus.SUCCESS.value:
+        if record.sync_status in {
+            SyncStatus.SUCCESS.value,
+            SyncStatus.ACCRUED.value,
+        }:
             return record
         return self.repository.mark_processing(db, expense_id)
 
@@ -33,8 +39,22 @@ class ExpenseSyncService:
         db: Session,
         expense_id: int,
         journal_id: int,
+        settlement_journal_id: int | None = None,
     ) -> ExpenseSync:
-        return self.repository.mark_success(db, expense_id, journal_id)
+        return self.repository.mark_success(
+            db,
+            expense_id,
+            journal_id,
+            settlement_journal_id=settlement_journal_id,
+        )
+
+    def mark_accrued(
+        self,
+        db: Session,
+        expense_id: int,
+        journal_id: int,
+    ) -> ExpenseSync:
+        return self.repository.mark_accrued(db, expense_id, journal_id)
 
     def mark_failed(
         self,
@@ -51,3 +71,15 @@ class ExpenseSyncService:
         journal_id: int,
     ) -> ExpenseSync:
         return self.repository.attach_journal(db, expense_id, journal_id)
+
+    def attach_settlement_journal(
+        self,
+        db: Session,
+        expense_id: int,
+        settlement_journal_id: int,
+    ) -> ExpenseSync:
+        return self.repository.attach_settlement_journal(
+            db,
+            expense_id,
+            settlement_journal_id,
+        )

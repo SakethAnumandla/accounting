@@ -79,3 +79,25 @@ Logs and uploads are written to `/app/logs` and `/app/storage` inside the contai
 | DB connection refused | Use host `postgres` in Docker; `localhost` when running the app on the host |
 | Migrations fail on startup | Ensure Postgres healthcheck passes; set `SKIP_DB_WAIT=true` only for debugging |
 | Redis errors | Start the `redis` service (prod profile) or use `CACHE_BACKEND=memory` |
+
+---
+
+## Deploy on Render
+
+1. Push this repo to GitHub and connect it in [Render](https://render.com).
+2. Create a **Web Service** (or apply `render.yaml` as a Blueprint).
+3. Set these environment variables in the Render dashboard:
+
+| Variable | Value |
+|----------|-------|
+| `DATABASE_URL` | Your Aiven/Postgres URL (`postgres://` or `postgresql+psycopg://`) |
+| `BIZWY_API_BASE_URL` | Bizwy API base URL |
+| `BIZWY_USER_ID` | Bizwy user ID |
+| `BIZWY_COMPANY_ID` | Bizwy company ID |
+
+4. Render sets `PORT` automatically; Gunicorn binds to it on startup.
+5. Migrations run automatically via `scripts/entrypoint.sh` before the server starts.
+
+**Health check:** `/health/ready`
+
+**Note:** File attachments are stored on the container filesystem and do not persist across redeploys. Use external object storage for production file retention.

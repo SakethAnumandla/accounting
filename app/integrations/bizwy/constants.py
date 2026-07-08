@@ -20,6 +20,7 @@ class IntegrationModule(str, Enum):
 class SyncStatus(str, Enum):
     PENDING = "pending"
     PROCESSING = "processing"
+    ACCRUED = "accrued"
     SUCCESS = "success"
     FAILED = "failed"
     SKIPPED = "skipped"
