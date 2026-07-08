@@ -3,6 +3,7 @@ from datetime import date
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.account_codes import CASH_AND_BANK_CODES
 from app.core.constants import CashFlowCategory
 from app.models.chart_of_account import ChartOfAccount
 from app.models.general_ledger import GeneralLedger
@@ -37,7 +38,7 @@ class CashFlowRepository(BaseRepository[ChartOfAccount]):
             )
             .filter(
                 ChartOfAccount.cash_flow_category == category,
-                ChartOfAccount.account_code.notin_(["1000", "1010"]),
+                ChartOfAccount.account_code.notin_(list(CASH_AND_BANK_CODES)),
             )
         )
 
@@ -71,7 +72,7 @@ class CashFlowRepository(BaseRepository[ChartOfAccount]):
                 ChartOfAccount,
                 ChartOfAccount.id == GeneralLedger.account_id,
             )
-            .filter(ChartOfAccount.account_code == "1000")
+            .filter(ChartOfAccount.account_code.in_(list(CASH_AND_BANK_CODES)))
         )
 
         if start_date is not None:

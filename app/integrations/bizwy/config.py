@@ -37,5 +37,10 @@ class BizwySettings(BaseSettings):
         alias="BIZWY_COMPANY_ID",
     )
 
+    api_key: str | None = Field(
+        default=None,
+        alias="BIZWY_API_KEY",
+    )
+
 
 bizwy_settings = BizwySettings()

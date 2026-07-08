@@ -64,6 +64,7 @@ class BalanceSheetReportData(BaseModel):
     total_liabilities_and_equity: Decimal
     is_balanced: bool
     as_of_date: date | None = None
+    current_year_earnings: Decimal = Decimal("0.00")
 
 
 class CashFlowReportData(BaseModel):

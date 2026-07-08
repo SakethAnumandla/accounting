@@ -9,17 +9,24 @@ NO accounting logic should exist here.
 
 from __future__ import annotations
 
+from typing import Any
+
 from app.integrations.bizwy.common.client import BizwyClient
 from app.integrations.bizwy.expense.schemas import (
     BizwyExpense,
     ExpenseList,
 )
+from app.integrations.bizwy.utils.helpers import extract_records
 
 
 class ExpenseClient:
 
     def __init__(self) -> None:
         self.client = BizwyClient()
+
+    def _parse_expenses(self, response: dict[str, Any] | list[Any]) -> ExpenseList:
+        records = extract_records(response)
+        return [BizwyExpense.model_validate(expense) for expense in records]
 
     # ----------------------------------------------------
     # Expenses
@@ -31,11 +38,7 @@ class ExpenseClient:
         """
 
         response = self.client.get("/expenses")
-
-        return [
-            BizwyExpense.model_validate(expense)
-            for expense in response
-        ]
+        return self._parse_expenses(response)
 
     def get_draft_expenses(self) -> ExpenseList:
         """
@@ -43,11 +46,7 @@ class ExpenseClient:
         """
 
         response = self.client.get("/expenses/drafts")
-
-        return [
-            BizwyExpense.model_validate(expense)
-            for expense in response
-        ]
+        return self._parse_expenses(response)
 
     def get_pending_approvals(self) -> ExpenseList:
         """
@@ -57,11 +56,7 @@ class ExpenseClient:
         response = self.client.get(
             "/expenses/approvals/pending"
         )
-
-        return [
-            BizwyExpense.model_validate(expense)
-            for expense in response
-        ]
+        return self._parse_expenses(response)
 
     # ----------------------------------------------------
     # Master Data

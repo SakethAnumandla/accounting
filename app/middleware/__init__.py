@@ -1,3 +1,4 @@
+from app.middleware.api_key_auth import ApiKeyAuthMiddleware
 from app.middleware.audit_context import AuditContextMiddleware
 from app.middleware.exception_middleware import ExceptionMiddleware
 from app.middleware.idempotency import IdempotencyMiddleware
@@ -9,6 +10,7 @@ from app.middleware.metrics import PrometheusMiddleware
 from app.middleware.security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
 
 __all__ = [
+    "ApiKeyAuthMiddleware",
     "AuditContextMiddleware",
     "ExceptionMiddleware",
     "IdempotencyMiddleware",

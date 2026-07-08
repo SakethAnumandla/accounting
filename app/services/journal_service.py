@@ -55,6 +55,8 @@ class JournalService(BaseService):
                 journal_number=self.sequence_service.next_journal_number(db),
                 journal_date=journal_data.journal_date,
                 reference_number=journal_data.reference_number,
+                source_type=journal_data.source_type,
+                source_id=journal_data.source_id,
                 narration=journal_data.narration,
                 entry_type=journal_data.entry_type,
                 total_debit=totals["debit"],
@@ -100,6 +102,8 @@ class JournalService(BaseService):
         journal = JournalCreate(
             journal_date=journal_date,
             reference_number=event.reference_number,
+            source_type=event.source,
+            source_id=str(event.reference_id) if event.reference_id else None,
             narration=event.narration,
             entry_type=EntryType.SYSTEM,
             journal_lines=[

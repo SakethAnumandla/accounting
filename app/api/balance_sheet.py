@@ -17,7 +17,11 @@ router = APIRouter(
 @router.get(
     "/",
     summary="Balance sheet",
-    description="Returns the balance sheet for the selected date range.",
+    description=(
+        "Returns the balance sheet as of end_date (or current balances if "
+        "omitted). Unclosed P&L is rolled into Current Year Earnings so the "
+        "accounting equation balances."
+    ),
     responses={200: {"description": "Balance sheet retrieved."}, **STANDARD_RESPONSES},
 )
 def get_balance_sheet(

@@ -26,6 +26,8 @@ def journal_snapshot(journal: JournalEntry) -> dict[str, Any]:
         "journal_number": journal.journal_number,
         "journal_date": str(journal.journal_date),
         "reference_number": journal.reference_number,
+        "source_type": journal.source_type,
+        "source_id": journal.source_id,
         "narration": journal.narration,
         "status": journal.status.value,
         "entry_type": journal.entry_type.value,

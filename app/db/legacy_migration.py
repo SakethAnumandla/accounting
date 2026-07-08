@@ -798,6 +798,47 @@ def _create_performance_indexes(conn: Connection) -> None:
             """
         )
     )
+    # Ensure Bizwy correlation columns exist on legacy-upgraded databases.
+    conn.execute(
+        text(
+            """
+            ALTER TABLE journal_entries
+            ADD COLUMN IF NOT EXISTS source_type VARCHAR(50)
+            """
+        )
+    )
+    conn.execute(
+        text(
+            """
+            ALTER TABLE journal_entries
+            ADD COLUMN IF NOT EXISTS source_id VARCHAR(100)
+            """
+        )
+    )
+    conn.execute(
+        text(
+            """
+            CREATE INDEX IF NOT EXISTS ix_journal_entries_source_type
+            ON journal_entries (source_type)
+            """
+        )
+    )
+    conn.execute(
+        text(
+            """
+            CREATE INDEX IF NOT EXISTS ix_journal_entries_source_id
+            ON journal_entries (source_id)
+            """
+        )
+    )
+    conn.execute(
+        text(
+            """
+            CREATE INDEX IF NOT EXISTS ix_journal_entries_source_type_source_id
+            ON journal_entries (source_type, source_id)
+            """
+        )
+    )
 
 
 def migrate_legacy_schema(db_engine: Engine | None = None) -> bool:

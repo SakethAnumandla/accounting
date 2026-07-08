@@ -94,6 +94,11 @@ class Settings(BaseSettings):
     SKIP_DB_WAIT: bool = False
     SKIP_MIGRATIONS: bool = False
 
+    # Inbound API authentication (required in production)
+    API_KEY: str | None = None
+    COMPANY_ID: str | None = None
+    AUTO_SEED_COA: bool = True
+
     model_config = SettingsConfigDict(
         env_file=_resolve_env_files(),
         case_sensitive=True,

@@ -40,13 +40,18 @@ class BizwyClient:
         self.base_url = bizwy_settings.api_base_url
         self.timeout = bizwy_settings.timeout
 
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        if bizwy_settings.api_key:
+            headers["Authorization"] = f"Bearer {bizwy_settings.api_key}"
+            headers["X-API-Key"] = bizwy_settings.api_key
+
         self.client = httpx.Client(
             base_url=self.base_url,
             timeout=self.timeout,
-            headers={
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-            },
+            headers=headers,
         )
 
     def _default_params(self) -> dict[str, Any]:

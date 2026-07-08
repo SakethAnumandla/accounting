@@ -34,6 +34,29 @@ class AccountMappingRepository(BaseRepository[AccountMapping]):
             order_by=AccountMapping.category,
         )
 
+    def get_exact(
+        self,
+        db: Session,
+        *,
+        source: str,
+        category: str,
+        sub_category: str | None = None,
+        payment_mode: str | None = None,
+    ) -> AccountMapping | None:
+        query = self._base_query(db).filter(
+            AccountMapping.source == source,
+            AccountMapping.category == category,
+        )
+        if sub_category is None:
+            query = query.filter(AccountMapping.sub_category.is_(None))
+        else:
+            query = query.filter(AccountMapping.sub_category == sub_category)
+        if payment_mode is None:
+            query = query.filter(AccountMapping.payment_mode.is_(None))
+        else:
+            query = query.filter(AccountMapping.payment_mode == payment_mode)
+        return query.first()
+
     def get_by_category(
         self,
         db: Session,

@@ -20,6 +20,7 @@ from app.handlers import (
 )
 from app.jobs.runner import shutdown_jobs
 from app.middleware import (
+    ApiKeyAuthMiddleware,
     AuditContextMiddleware,
     ExceptionMiddleware,
     IdempotencyMiddleware,
@@ -39,6 +40,24 @@ logger = get_logger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting %s v%s", settings.APP_NAME, settings.APP_VERSION)
+    if settings.AUTO_SEED_COA:
+        from app.db.session import SessionLocal
+        from app.services.coa_seed_service import CoaSeedService
+
+        db = SessionLocal()
+        try:
+            result = CoaSeedService().seed(db)
+            logger.info(
+                "COA seed: created=%s skipped=%s mappings_created=%s",
+                result.accounts_created,
+                result.accounts_skipped,
+                result.mappings_created,
+            )
+        except Exception:
+            logger.exception("COA auto-seed failed")
+            db.rollback()
+        finally:
+            db.close()
     yield
     shutdown_jobs()
     cache_clear()
@@ -81,6 +100,7 @@ app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(ExceptionMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(AuditContextMiddleware)
+app.add_middleware(ApiKeyAuthMiddleware)
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(ProcessingTimeMiddleware)
 

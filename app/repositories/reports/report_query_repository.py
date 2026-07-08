@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.account_codes import CASH_AND_BANK_CODES
 from app.core.constants import AccountType, CashFlowCategory, JournalStatus
 from app.models.chart_of_account import ChartOfAccount
 from app.models.general_ledger import GeneralLedger
@@ -392,7 +393,7 @@ class ReportQueryRepository:
         end = filters.as_of_date or filters.end_date
         return self.balance_sheet_repository.get_assets(
             db,
-            end_date=end,
+            as_of_date=end,
         )
 
     def get_balance_sheet_liabilities(
@@ -403,7 +404,7 @@ class ReportQueryRepository:
         end = filters.as_of_date or filters.end_date
         return self.balance_sheet_repository.get_liabilities(
             db,
-            end_date=end,
+            as_of_date=end,
         )
 
     def get_balance_sheet_equity(
@@ -414,7 +415,17 @@ class ReportQueryRepository:
         end = filters.as_of_date or filters.end_date
         return self.balance_sheet_repository.get_equity(
             db,
-            end_date=end,
+            as_of_date=end,
+        )
+
+    def get_net_income_as_of(
+        self,
+        db: Session,
+        as_of_date: date | None,
+    ) -> Decimal:
+        return self.balance_sheet_repository.get_net_income(
+            db,
+            as_of_date=as_of_date,
         )
 
     def get_cash_flow_category(
@@ -443,7 +454,7 @@ class ReportQueryRepository:
                 )
             )
             .join(ChartOfAccount, ChartOfAccount.id == GeneralLedger.account_id)
-            .filter(ChartOfAccount.account_code.in_(["1000", "1010"]))
+            .filter(ChartOfAccount.account_code.in_(list(CASH_AND_BANK_CODES)))
         )
         if as_of_date:
             query = query.filter(GeneralLedger.posting_date <= as_of_date)

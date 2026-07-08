@@ -26,6 +26,8 @@ class JournalLineUpdate(BaseModel):
 class JournalCreate(BaseModel):
     journal_date: date
     reference_number: Optional[str] = None
+    source_type: Optional[str] = None
+    source_id: Optional[str] = None
     narration: str
     entry_type: EntryType = EntryType.MANUAL
     journal_lines: list[JournalLineCreate]
@@ -34,6 +36,8 @@ class JournalCreate(BaseModel):
 class JournalUpdate(BaseModel):
     journal_date: Optional[date] = None
     reference_number: Optional[str] = None
+    source_type: Optional[str] = None
+    source_id: Optional[str] = None
     narration: Optional[str] = None
     journal_lines: Optional[list[JournalLineCreate]] = None
 
@@ -54,6 +58,8 @@ class JournalResponse(BaseModel):
     journal_number: str
     journal_date: date
     reference_number: Optional[str]
+    source_type: Optional[str] = None
+    source_id: Optional[str] = None
     narration: str
     status: JournalStatus
     entry_type: EntryType

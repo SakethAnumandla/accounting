@@ -3,6 +3,7 @@ from datetime import date
 from sqlalchemy import extract, func
 from sqlalchemy.orm import Session
 
+from app.core.account_codes import CASH_AND_BANK_CODES
 from app.core.constants import AccountType, JournalStatus
 from app.models.chart_of_account import ChartOfAccount
 from app.models.general_ledger import GeneralLedger
@@ -91,7 +92,7 @@ class DashboardRepository(BaseRepository[JournalEntry]):
                 ChartOfAccount,
                 ChartOfAccount.id == GeneralLedger.account_id,
             )
-            .filter(ChartOfAccount.account_code == "1000")
+            .filter(ChartOfAccount.account_code.in_(list(CASH_AND_BANK_CODES)))
             .scalar()
             or 0
         )

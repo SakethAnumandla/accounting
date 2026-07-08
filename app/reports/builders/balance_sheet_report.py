@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.core.account_codes import CURRENT_EARNINGS_CODE, CURRENT_EARNINGS_NAME
 from app.exceptions import BalanceSheetMismatchException
 from app.reports.filters import UniversalReportFilter
 from app.repositories.reports.report_query_repository import ReportQueryRepository
@@ -31,16 +32,20 @@ class BalanceSheetReportBuilder:
         liabilities = [self._row_dict(r) for r in liability_rows]
         equity = [self._row_dict(r) for r in equity_rows]
 
+        net_income = self.query_repository.get_net_income_as_of(db, as_of)
+        if net_income != 0:
+            equity = self._with_current_earnings(equity, net_income)
+
         total_assets = sum(
-            (Decimal(str(r.amount)) for r in asset_rows),
+            (Decimal(str(r["amount"])) for r in assets),
             Decimal("0.00"),
         )
         total_liabilities = sum(
-            (Decimal(str(r.amount)) for r in liability_rows),
+            (Decimal(str(r["amount"])) for r in liabilities),
             Decimal("0.00"),
         )
         total_equity = sum(
-            (Decimal(str(r.amount)) for r in equity_rows),
+            (Decimal(str(r["amount"])) for r in equity),
             Decimal("0.00"),
         )
         total_liabilities_and_equity = total_liabilities + total_equity
@@ -62,6 +67,7 @@ class BalanceSheetReportBuilder:
             total_liabilities_and_equity=total_liabilities_and_equity,
             is_balanced=is_balanced,
             as_of_date=as_of,
+            current_year_earnings=net_income,
         )
 
     @staticmethod
@@ -71,3 +77,19 @@ class BalanceSheetReportBuilder:
             "account_name": row.account_name,
             "amount": row.amount,
         }
+
+    @staticmethod
+    def _with_current_earnings(equity: list[dict], net_income: Decimal) -> list[dict]:
+        updated = [dict(row) for row in equity]
+        for row in updated:
+            if row["account_code"] == CURRENT_EARNINGS_CODE:
+                row["amount"] = Decimal(str(row["amount"])) + net_income
+                return updated
+        updated.append(
+            {
+                "account_code": CURRENT_EARNINGS_CODE,
+                "account_name": CURRENT_EARNINGS_NAME,
+                "amount": net_income,
+            }
+        )
+        return updated

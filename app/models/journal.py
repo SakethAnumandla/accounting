@@ -43,6 +43,18 @@ class JournalEntry(Base):
         index=True,
     )
 
+    source_type: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        index=True,
+    )
+
+    source_id: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        index=True,
+    )
+
     narration: Mapped[str] = mapped_column(
         Text,
         nullable=False,

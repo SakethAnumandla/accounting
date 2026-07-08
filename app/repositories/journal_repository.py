@@ -94,6 +94,10 @@ class JournalRepository(BaseRepository[JournalEntry]):
             query = query.filter(
                 JournalEntry.reference_number.ilike(f"%{filters.reference_number}%")
             )
+        if filters.source_type:
+            query = query.filter(JournalEntry.source_type == filters.source_type)
+        if filters.source_id:
+            query = query.filter(JournalEntry.source_id == filters.source_id)
         if filters.journal_number:
             query = query.filter(
                 JournalEntry.journal_number.ilike(f"%{filters.journal_number}%")
@@ -104,6 +108,7 @@ class JournalRepository(BaseRepository[JournalEntry]):
                 or_(
                     JournalEntry.journal_number.ilike(term),
                     JournalEntry.reference_number.ilike(term),
+                    JournalEntry.source_id.ilike(term),
                     JournalEntry.narration.ilike(term),
                 )
             )

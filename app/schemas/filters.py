@@ -32,6 +32,8 @@ class JournalListFilter(ListQueryParams, DateRangeFilter):
     status: Optional[JournalStatus] = None
     entry_type: Optional[EntryType] = None
     reference_number: Optional[str] = None
+    source_type: Optional[str] = None
+    source_id: Optional[str] = None
     journal_number: Optional[str] = None
     journal_date: Optional[date] = None
 
@@ -100,6 +102,8 @@ def journal_filter_params(
     end_date: Optional[date] = Query(None),
     journal_date: Optional[date] = Query(None),
     reference_number: Optional[str] = Query(None),
+    source_type: Optional[str] = Query(None),
+    source_id: Optional[str] = Query(None),
     journal_number: Optional[str] = Query(None),
 ) -> JournalListFilter:
     return JournalListFilter(
@@ -114,6 +118,8 @@ def journal_filter_params(
         end_date=end_date,
         journal_date=journal_date,
         reference_number=reference_number,
+        source_type=source_type,
+        source_id=source_id,
         journal_number=journal_number,
     )
 

@@ -15,7 +15,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.integrations.bizwy.common.exceptions import MappingException
-from app.integrations.bizwy.constants import IntegrationSource
+from app.integrations.bizwy.constants import IntegrationModule, IntegrationSource
 from app.integrations.bizwy.events.accounting_event import (
     AccountingEntry,
     AccountingEvent,
@@ -288,6 +288,7 @@ class ExpenseMapper:
         extra_metadata: dict | None = None,
     ) -> AccountingEvent:
         metadata = {
+            "integration": IntegrationSource.BIZWY.value,
             "category": accounting.category,
             "sub_category": accounting.sub_category,
             "payment_mode": accounting.payment_mode,
@@ -302,7 +303,7 @@ class ExpenseMapper:
 
         return AccountingEvent(
             event_type=event_type,
-            source=IntegrationSource.BIZWY.value.upper(),
+            source=IntegrationModule.EXPENSE.value,
             reference_id=str(accounting.reference_id),
             reference_number=accounting.reference_number,
             transaction_date=accounting.transaction_date,
