@@ -127,13 +127,30 @@ class AccountMappingService(BaseService):
         payment_mode: str | None,
         sub_category: str | None = None,
     ) -> ResolvedExpenseAccounts:
+        normalized_category = self._normalize_key(category)
+        normalized_payment = (
+            self._normalize_key(payment_mode) if payment_mode else None
+        )
+        normalized_sub = (
+            self._normalize_key(sub_category) if sub_category else None
+        )
+
         mapping = self.repository.get_by_category(
             db,
             source=EXPENSE_SOURCE,
-            category=category,
-            sub_category=sub_category,
-            payment_mode=payment_mode,
+            category=normalized_category,
+            sub_category=normalized_sub,
+            payment_mode=normalized_payment,
         )
+        # Fall back to the seeded default expense mapping for unknown Bizwy categories.
+        if mapping is None and normalized_category != "default":
+            mapping = self.repository.get_by_category(
+                db,
+                source=EXPENSE_SOURCE,
+                category="default",
+                sub_category=None,
+                payment_mode=normalized_payment,
+            )
         if mapping is None:
             raise MappingException(
                 f"No account mapping found for expense category '{category}'."
@@ -205,11 +222,19 @@ class AccountMappingService(BaseService):
         *,
         payment_mode: str,
     ) -> ResolvedOrderPaymentAccount:
+        normalized = self._normalize_payment_mode(payment_mode)
         mapping = self.repository.get_by_payment_mode(
             db,
             source=ORDER_SOURCE,
-            payment_mode=payment_mode,
+            payment_mode=normalized,
         )
+        # Fall back to the default sale mapping (typically cash) for unknown modes.
+        if mapping is None:
+            mapping = self.repository.get_by_category(
+                db,
+                source=ORDER_SOURCE,
+                category="sale",
+            )
         if mapping is None:
             raise MappingException(
                 f"No payment account mapping found for order payment mode "
@@ -285,3 +310,28 @@ class AccountMappingService(BaseService):
                 raise AccountNotFoundException(
                     f"Chart of account {account_id} not found."
                 )
+
+    @staticmethod
+    def _normalize_key(value: str) -> str:
+        return value.strip().lower().replace(" ", "_").replace("-", "_")
+
+    @classmethod
+    def _normalize_payment_mode(cls, payment_mode: str) -> str:
+        normalized = cls._normalize_key(payment_mode)
+        aliases = {
+            "due": "dues",
+            "on_credit": "dues",
+            "credit_sale": "dues",
+            "credit_sales": "dues",
+            "receivable": "dues",
+            "sundry_debtors": "dues",
+            "netbanking": "bank",
+            "net_banking": "bank",
+            "bhim": "upi",
+            "gpay": "upi",
+            "googlepay": "upi",
+            "google_pay": "upi",
+            "paytm": "upi",
+            "phonepe": "upi",
+        }
+        return aliases.get(normalized, normalized)

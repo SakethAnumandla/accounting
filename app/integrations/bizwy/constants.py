@@ -119,6 +119,21 @@ POLICY_TYPES_ENDPOINT = "/policy-types"
 
 ORDER_ENDPOINT = "/orders"
 
+ORDER_HISTORY_PATH = "/getCompanyOrderHistory.php"
+
+# Order create (cart add) — placeOrderNew.php
+ORDER_PLACE_PATH = "/placeOrderNew.php"
+
+# Order confirm / complete — Laravel notification API
+ORDER_CONFIRM_PATH = "/notification/api/v1/order/confirm"
+
+# Bizwy business API order status codes
+ORDER_STATUS_COMPLETED = "CP"
+ORDER_STATUS_PENDING = "PN"
+ORDER_STATUS_PROCESSING = "PR"
+ORDER_STATUS_CANCELLED = "CN"
+ORDER_STATUS_REFUNDED = "RF"
+
 HEALTH_ENDPOINT = "/health"
 
 CATEGORY_ENDPOINT = "/categories"

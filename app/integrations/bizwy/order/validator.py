@@ -23,6 +23,7 @@ class OrderValidator:
         "confirmed",
         "approved",
         "refunded",
+        "cp",  # Bizwy business API code (normalized to completed)
     }
 
     IGNORED_STATUS = {
@@ -30,6 +31,9 @@ class OrderValidator:
         "pending",
         "cancelled",
         "canceled",
+        "pn",
+        "pr",
+        "cn",
     }
 
     def validate(self, order: BizwyOrder) -> None:

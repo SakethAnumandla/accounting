@@ -42,5 +42,30 @@ class BizwySettings(BaseSettings):
         alias="BIZWY_API_KEY",
     )
 
+    orders_api_base_url: str = Field(
+        default="https://business.bizwy.in/v2",
+        alias="BIZWY_ORDERS_API_BASE_URL",
+    )
+
+    mobile: str | None = Field(
+        default=None,
+        alias="BIZWY_MOBILE",
+    )
+
+    password: str | None = Field(
+        default=None,
+        alias="BIZWY_PASSWORD",
+    )
+
+    branch_id: int = Field(
+        default=18,
+        alias="BIZWY_BRANCH_ID",
+    )
+
+    lob_id: int = Field(
+        default=1,
+        alias="BIZWY_LOB_ID",
+    )
+
 
 bizwy_settings = BizwySettings()

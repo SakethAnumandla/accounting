@@ -681,7 +681,7 @@ def _create_supporting_tables(conn: Connection) -> None:
             """
             CREATE TABLE IF NOT EXISTS order_sync (
                 id SERIAL PRIMARY KEY,
-                order_id INTEGER NOT NULL UNIQUE,
+                order_id BIGINT NOT NULL UNIQUE,
                 journal_id INTEGER REFERENCES journal_entries(id),
                 sync_status VARCHAR(30) NOT NULL,
                 synced_at TIMESTAMPTZ,
